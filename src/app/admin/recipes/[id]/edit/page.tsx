@@ -2,8 +2,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { RecipeForm } from "@/components/RecipeForm";
 import { updateRecipe } from "@/lib/actions/recipes";
+import { RecipeEditorWithAi } from "@/components/RecipeEditorWithAi";
 
 export const dynamic = "force-dynamic";
 
@@ -33,12 +33,13 @@ export default async function EditRecipePage({ params }: Props) {
         ← 返回列表
       </Link>
       <h2 className="mt-6 text-lg font-semibold text-zinc-900">編輯食譜</h2>
-      <div className="mt-8 max-w-2xl rounded-2xl border border-zinc-200 bg-zinc-50/50 p-6 sm:p-8">
-        <RecipeForm
+      <div className="mt-8">
+        <RecipeEditorWithAi
           categories={categories}
           action={boundUpdate}
           recipe={recipe}
           submitLabel="儲存變更"
+          mode="edit"
         />
       </div>
     </div>

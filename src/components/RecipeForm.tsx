@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import type { Category, Recipe, RecipeStep } from "@prisma/client";
 
@@ -8,11 +8,19 @@ type RecipeWithRelations = Recipe & {
   steps: RecipeStep[];
 };
 
+export type RecipeDraftPrefill = {
+  name: string;
+  categoryId: string;
+  steps: string[];
+  confidence?: number;
+};
+
 type Props = {
   categories: Category[];
   action: (formData: FormData) => Promise<void>;
   recipe?: RecipeWithRelations;
   submitLabel: string;
+  prefill?: RecipeDraftPrefill | null;
 };
 
 type StepRow = { key: string; description: string; existingImage: string | null };
@@ -23,9 +31,9 @@ function newStepKey() {
     : `s-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
-export function RecipeForm({ categories, action, recipe, submitLabel }: Props) {
-  const initialSteps: StepRow[] =
-    recipe?.steps?.length
+export function RecipeForm({ categories, action, recipe, submitLabel, prefill }: Props) {
+  const initialSteps: StepRow[] = useMemo(() => {
+    return recipe?.steps?.length
       ? [...recipe.steps]
           .sort((a, b) => a.order - b.order)
           .map((s) => ({
@@ -34,10 +42,26 @@ export function RecipeForm({ categories, action, recipe, submitLabel }: Props) {
             existingImage: s.image,
           }))
       : [{ key: newStepKey(), description: "", existingImage: null }];
+  }, [recipe]);
 
+  const [name, setName] = useState(recipe?.name ?? "");
+  const [categoryId, setCategoryId] = useState(recipe?.categoryId ?? "");
   const [steps, setSteps] = useState<StepRow[]>(initialSteps);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    if (!prefill) return;
+    setName(prefill.name ?? "");
+    setCategoryId(prefill.categoryId ?? "");
+    setSteps(
+      (prefill.steps?.length ? prefill.steps : [""])
+        .map((d) => d.trim())
+        .filter((d) => d.length > 0)
+        .slice(0, 30)
+        .map((description) => ({ key: newStepKey(), description, existingImage: null })),
+    );
+  }, [prefill]);
 
   function addStep() {
     setSteps((s) => [...s, { key: newStepKey(), description: "", existingImage: null }]);
@@ -86,7 +110,8 @@ export function RecipeForm({ categories, action, recipe, submitLabel }: Props) {
           id="name"
           name="name"
           required
-          defaultValue={recipe?.name}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
           className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-zinc-900 outline-none ring-zinc-300 focus:ring-2"
           placeholder="例如：番茄炒蛋"
         />
@@ -100,7 +125,8 @@ export function RecipeForm({ categories, action, recipe, submitLabel }: Props) {
           id="categoryId"
           name="categoryId"
           required
-          defaultValue={recipe?.categoryId}
+          value={categoryId}
+          onChange={(e) => setCategoryId(e.target.value)}
           className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-zinc-900 outline-none ring-zinc-300 focus:ring-2"
         >
           <option value="">請選擇</option>
@@ -171,7 +197,11 @@ export function RecipeForm({ categories, action, recipe, submitLabel }: Props) {
                 name="stepDescription"
                 required
                 rows={3}
-                defaultValue={row.description}
+                value={row.description}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setSteps((s) => s.map((it, idx) => (idx === i ? { ...it, description: v } : it)));
+                }}
                 className="mb-3 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none ring-zinc-300 focus:ring-2"
                 placeholder="描述這一步要做什麼…"
               />

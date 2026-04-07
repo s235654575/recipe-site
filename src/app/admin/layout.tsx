@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { auth, signOut } from "@/auth";
+import { AdminNav } from "@/components/AdminNav";
 
 export default async function AdminLayout({
   children,
@@ -42,7 +43,10 @@ export default async function AdminLayout({
           </div>
         )}
       </div>
-      <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">{children}</div>
+      <div className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+        <AdminNav />
+        {children}
+      </div>
     </div>
   );
 }
